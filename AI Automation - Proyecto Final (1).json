@@ -1,0 +1,549 @@
+{
+  "name": "AI Automation - Proyecto Final",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "filters": {
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "776f831d-8e8a-4a01-98e5-a48b1808ce65",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0cF7LQJoJazbMYsx",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Asunto: {{ $('Gmail Trigger').item.json.Subject }}\nRemitente: {{ $('Gmail Trigger').item.json.From }}\nContenido: {{ $('Gmail Trigger').item.json.snippet }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Eres un clasificador de correos electrónicos de atención al cliente. Analizá el asunto, remitente y contenido del correo y respondé  ÚNICAMENTE con una de estas categorías, sin texto adicional:  SOPORTE: problemas técnicos, errores, accesos, fallas, no funciona VENTAS: consultas sobre precios, planes, contratación, propuestas comerciales RECLAMO: quejas, insatisfacción, cobros incorrectos, exigencias, urgencias CONSULTA_GENERAL: preguntas generales, horarios, información, dudas simples FACTURACION: facturas, comprobantes, retenciones, pagos, recibos, AFIP PROMOCION: newsletters, publicidades, descuentos masivos, mailings  Reglas: - Si el correo menciona comprobantes, facturas o retenciones → FACTURACION - Si el correo es claramente publicitario o masivo → PROMOCION - En caso de duda entre VENTAS y otro → elegí el más específico - Nunca respondas con texto adicional, solo la categoría"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        416,
+        0
+      ],
+      "id": "20fe2ef0-4233-4966-b526-94520cf1bafc",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        416,
+        144
+      ],
+      "id": "bfcc6260-1bc0-4ef4-af30-614331f0067a",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "tonhlIH6t56I6p6l",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "SOPORTE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "25e7d518-f629-4478-ab2c-d32714175b05"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Soporte"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bf59ceef-b229-4d9c-8781-6afe161aea39",
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "VENTAS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ventas"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "cb22dec7-ad7a-4641-935d-c2e6e4aebead",
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "RECLAMO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Reclamo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2cee4281-c460-49fa-a446-77acb132d913",
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "CONSULTA_GENERAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Consulta general"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "7d6d147c-db03-4a3a-a622-e00a32e4a0c9",
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "PROMOCION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Promocion"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "42728086-19bb-44db-b4c4-f534359b7b0a",
+                    "leftValue": "={{ $json.text }}",
+                    "rightValue": "FACTURACION",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Facturacion"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        752,
+        -64
+      ],
+      "id": "16cf593f-190e-459f-9ea1-66329c1f7308",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "CATEGORY_PROMOTIONS"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        192
+      ],
+      "id": "3421ca33-df9d-4aea-a50d-ff26471b3e96",
+      "name": "Add label to message",
+      "webhookId": "658da3e5-2748-48e0-b893-d2d396613b54",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0cF7LQJoJazbMYsx",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_1304845275612157865"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        -416
+      ],
+      "id": "30d2e96c-38f7-4a3c-8870-059d07a7b35d",
+      "name": "Add label to message1",
+      "webhookId": "d8c16cbc-826d-4b14-8930-f7514b4ddbe3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0cF7LQJoJazbMYsx",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_1209077958811979622"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        32
+      ],
+      "id": "dcfa198a-53ce-4915-9eeb-789f5bb31d07",
+      "name": "Add label to message2",
+      "webhookId": "55cc3cb5-e1fc-49a4-ac60-e48731672be9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0cF7LQJoJazbMYsx",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_6184612026115443072"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        -112
+      ],
+      "id": "8d3aac7c-0f3f-49e7-b305-eddb2ae28606",
+      "name": "Add label to message3",
+      "webhookId": "c406cd2f-2827-4288-8cd2-66a80cdb8c43",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0cF7LQJoJazbMYsx",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_5142945513173334427"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        -256
+      ],
+      "id": "b062eaf7-eef2-43b0-a1a2-289c1649ad2c",
+      "name": "Add label to message4",
+      "webhookId": "c406cd2f-2827-4288-8cd2-66a80cdb8c43",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0cF7LQJoJazbMYsx",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "emailType": "text",
+        "message": "=Hola, gracias por contactarnos. Esta es una respuesta automática, confirmando la recepción de su correo.\nGracias",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1008,
+        352
+      ],
+      "id": "6089172d-9692-4b44-b7af-c811504b2c7c",
+      "name": "Reply to a message4",
+      "webhookId": "d1341d4b-2039-4d02-af60-e160792e3b03",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0cF7LQJoJazbMYsx",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Gmail Trigger').item.json.id }}",
+        "labelIds": [
+          "Label_7842248661852035012"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        352
+      ],
+      "id": "ee8bea85-4db2-4054-83fa-b49a153db0ea",
+      "name": "Add label to message5",
+      "webhookId": "55cc3cb5-e1fc-49a4-ac60-e48731672be9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0cF7LQJoJazbMYsx",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "11155e64-813f-40ba-9bd2-a8a086f69827",
+      "name": "Mark a message as read",
+      "webhookId": "b41a5b16-e2cb-4623-bc37-841b68c3600c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "0cF7LQJoJazbMYsx",
+          "name": "Gmail account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Mark a message as read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Add label to message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label to message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply to a message4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a message4": {
+      "main": [
+        [
+          {
+            "node": "Add label to message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark a message as read": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d12cd550-e9df-4ed3-afde-f0b2aee94c34",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5cb6479b2935faf0e08e0af020997059aee928e848ded754f0f5af106cfa18a9"
+  },
+  "nodeGroups": [],
+  "id": "BxNIaHDgcyHx33lJ",
+  "tags": []
+}
