@@ -1,0 +1,222 @@
+{
+  "name": "LLM - 4. Guardador de Ideas",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "guardar-idea",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "91f70368-d758-4c0d-8182-3e49d138438e",
+      "name": "Webhook",
+      "webhookId": "e7b640aa-8d11-44a9-a917-29b99cd45e97"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.idea }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Sos un asistente que categoriza y estructura ideas de forma concisa.\nAnalizá la idea que te pasan y devolvé ÚNICAMENTE un JSON válido.\nSin texto extra, sin markdown, sin backticks.\n{\n\"categoria\": \"productividad\" | \"proyecto\" | \"aprendizaje\" | \"personal\" | \"otro\",\n\"titulo\": \"frase corta que resuma la idea (max 8 palabras)\",\n\"resumen\": \"descripcion de la idea en 2 oraciones\",\n\"prioridad\": \"alta\" | \"media\" | \"baja\"\n}\nRespondé siempre en español. No uses markdown ni backticks. Solo el JSON puro."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        208,
+        0
+      ],
+      "id": "abff3773-5be1-4802-bdb8-149111c8368b",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1YtfljO_tJgSIqeTidnI5KfUaTvVfTpiLowrabKxSAXw",
+          "mode": "list",
+          "cachedResultName": "Guardador de ideas",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YtfljO_tJgSIqeTidnI5KfUaTvVfTpiLowrabKxSAXw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1YtfljO_tJgSIqeTidnI5KfUaTvVfTpiLowrabKxSAXw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $now.toFormat('dd/MM/yyyy') }}",
+            "Categoria": "={{ JSON.parse($json.text).categoria }}",
+            "Titulo": "={{ JSON.parse($json.text).titulo }}",
+            "Resumen": "={{ JSON.parse($json.text).resumen }}",
+            "Prioridad": "={{ JSON.parse($json.text).prioridad }}",
+            "Idea Original": "={{ $('Webhook').item.json.body.idea }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Idea Original",
+              "displayName": "Idea Original",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Categoria",
+              "displayName": "Categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Titulo",
+              "displayName": "Titulo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Resumen",
+              "displayName": "Resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Prioridad",
+              "displayName": "Prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        560,
+        0
+      ],
+      "id": "fc07533b-8f4f-4f7d-b7de-fd907a4bd1aa",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CueQxpLZCHPDg0sn",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        208,
+        160
+      ],
+      "id": "7a4ba230-9605-4b8a-8939-ac70d7209cf8",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hPJyBS8VA4GaTDuy",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "869d6ed0-6a7d-4ad0-8441-15801c4cfb74",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5cb6479b2935faf0e08e0af020997059aee928e848ded754f0f5af106cfa18a9"
+  },
+  "nodeGroups": [],
+  "id": "z8bNbzCx4QaJGTSQ",
+  "tags": []
+}

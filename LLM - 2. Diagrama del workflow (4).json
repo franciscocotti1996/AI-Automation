@@ -1,0 +1,275 @@
+{
+  "name": "LLM - 2. Diagrama del workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "analizar-resena",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "adb2be71-200c-4560-94fe-230c96b5aec5",
+      "name": "Webhook",
+      "webhookId": "397fc654-2f00-4dbb-925d-72fefe3ee09c"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"producto\": \"{{ $json.body.producto }}\",\n  \"resena\": \"{{ $json.body.resena }}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "90705e1d-a725-484a-b7ba-3c56537c406e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Sos un analizador de reseñas de productos.\nDevolvé UNICAMENTE un JSON válido con esta estructura:\n\n{\n  \"score\": \"numero del 1 al 10\",\n  \"sentimiento\": \"positivo|neutral|negativo\",\n  \"puntos_fuertes\": [\"string\", \"string\"],\n  \"puntos_debiles\": [\"string\", \"string\"],\n  \"resumen\": \"max 2 oraciones\",\n  \"sugerencia\": \"accion concreta de mejora si score < 7, sino string vacio\"\n}\n\nReglas:\n- No agregues texto antes ni después del JSON\n- El score debe ser un número entero del 1 al 10\n- puntos_fuertes y puntos_debiles deben tener exactamente 2 elementos\n- resumen debe tener máximo 2 oraciones\n\nRespondé solo con JSON válido.",
+              "role": "model"
+            },
+            {
+              "content": "=Producto: {{ $json.producto }}\nResena: {{ $json.resena }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "85c5cb9b-9e2f-4926-b214-75640de25332",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "hPJyBS8VA4GaTDuy",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "02aa04c3-d78d-45da-88f6-0bfa8cae6a20",
+              "leftValue": "={{ Number(JSON.parse($json.content.parts[0].text).score) }}\n",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        816,
+        -16
+      ],
+      "id": "7ada65da-d98a-46bf-b788-7a6aa7f2f6fd",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"mensaje\": \"¡Gracias por tu reseña positiva!\",\n  \"score\": Number(JSON.parse($json.content.parts[0].text).score),\n  \"resumen\": JSON.parse($json.content.parts[0].text).resumen\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        -144
+      ],
+      "id": "ca4b2234-8276-48d4-8167-bbdc6e087f0a",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  \"mensaje\": \"Lo sentimos, trabajaremos en mejorar.\",\n  \"score\": Number(JSON.parse($json.content.parts[0].text).score),\n  \"sugerencia\": JSON.parse($json.content.parts[0].text).sugerencia\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        16
+      ],
+      "id": "961236f7-b72f-469a-a82b-8124120243a2",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bfbd7ca8-062a-44d9-b195-7848461e3fd5",
+              "leftValue": "={{ $json.error}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        0
+      ],
+      "id": "fb497704-51d0-4048-9f63-f857d6f7fe3e",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ {\n  error: 'Quota excedida en Gemini',\n  mensaje: 'Reintentá en unos segundos',\n  detalle: $json.error?.message\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        816,
+        144
+      ],
+      "id": "86202c72-80e0-4a5f-8058-5383d3b1b843",
+      "name": "Respond to Webhook2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "a92c0e56-1fa9-4132-8af5-83f52266b4ac",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5cb6479b2935faf0e08e0af020997059aee928e848ded754f0f5af106cfa18a9"
+  },
+  "nodeGroups": [],
+  "id": "QARkk7Xo9bQz5R8a",
+  "tags": []
+}
